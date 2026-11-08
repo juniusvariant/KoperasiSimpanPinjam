@@ -1,0 +1,10 @@
+# Bila folder ini dibuka lewat Apache XAMPP (http://localhost/<folder>/),
+# arahkan semua permintaan ke public/ agar .env, vendor/, storage/ dsb. tidak bisa diakses.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
