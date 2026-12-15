@@ -1,0 +1,62 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: koppuja-app
+    restart: "no"
+    ports:
+      - "${APP_PORT:-8000}:80"
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - koppuja-net
+
+  db:
+    image: mariadb:latest
+    container_name: koppuja-db
+    restart: "no"
+    environment:
+      MARIADB_DATABASE: koppuja_laravel
+      MARIADB_USER: koppuja
+      MARIADB_PASSWORD: koppuja_secret
+      MARIADB_ROOT_PASSWORD: root_secret
+      TZ: Asia/Jakarta
+    ports:
+      - "${DB_FORWARD_PORT:-3306}:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - koppuja-net
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: koppuja-scheduler
+    restart: "no"
+    profiles: ["scheduler"]
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - koppuja-net
+
+volumes:
+  mariadb_data:
+
+networks:
+  koppuja-net:
+    driver: bridge
